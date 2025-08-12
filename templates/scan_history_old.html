@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan History - Nifty 500 Stock Scanner</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .scan-card {
+            transition: transform 0.2s ease;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .scan-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .scan-stats {
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>📚 Scan History</h2>
+            <div>
+                <a href="/results" class="btn btn-primary me-2">
+                    <i class="fas fa-chart-bar"></i> Latest Results
+                </a>
+                <a href="/select" class="btn btn-outline-primary me-2">
+                    <i class="fas fa-plus"></i> New Scan
+                </a>
+                <a href="/" class="btn btn-outline-secondary">
+                    <i class="fas fa-home"></i> Home
+                </a>
+            </div>
+        </div>
+
+        <!-- Information -->
+        <div class="card mb-4 border-info">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> About Scan History</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">Here you can view and reload any previous scan results. Each scan includes:</p>
+                <ul class="mb-0">
+                    <li><strong>Complete OHLC data</strong> and technical indicators for all companies</li>
+                    <li><strong>Detailed analysis</strong> of both conditions with monthly breakdowns</li>
+                    <li><strong>Match scores</strong> and comprehensive statistics</li>
+                    <li><strong>Timestamp information</strong> for tracking when scans were performed</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Scan History -->
+        {% if scans %}
+            <div class="row">
+                {% for scan in scans %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card scan-card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0">
+                                <i class="fas fa-calendar-alt"></i>
+                                {{ scan.scan_date }}
+                            </h6>
+                            <small class="text-muted">{{ scan.scan_time }}</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="scan-stats mb-3">
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <div class="border rounded p-2">
+                                            <strong class="text-primary">{{ scan.total_companies }}</strong>
+                                            <br>
+                                            <small class="text-muted">Total Companies</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="border rounded p-2">
+                                            <strong class="text-success">{{ scan.matching_companies }}</strong>
+                                            <br>
+                                            <small class="text-muted">Matching</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-file-alt"></i>
+                                    {{ scan.filename }}
+                                </small>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <a href="/load_scan/{{ scan.filename }}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View Results
+                                </a>
+                                <button class="btn btn-outline-info btn-sm" onclick="showScanSummary('{{ scan.filename }}')">
+                                    <i class="fas fa-chart-pie"></i> Show Summary
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i>
+                                Scanned: {{ scan.timestamp[:19] if scan.timestamp else 'Unknown' }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h5>No Scan History Available</h5>
+                    <p class="text-muted">You haven't performed any scans yet, or scan history files are not available.</p>
+                    <a href="/select" class="btn btn-primary">
+                        <i class="fas fa-play"></i> Start Your First Scan
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Summary Modal -->
+    <div class="modal fade" id="summaryModal" tabindex="-1" aria-labelledby="summaryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="summaryModalLabel">Scan Summary</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="summaryContent">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showScanSummary(filename) {
+            const modal = new bootstrap.Modal(document.getElementById('summaryModal'));
+            const summaryContent = document.getElementById('summaryContent');
+            
+            // Show loading
+            summaryContent.innerHTML = `
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading scan summary...</p>
+                </div>
+            `;
+            
+            modal.show();
+            
+            // Fetch summary data
+            fetch(`/api/scan_summary/${filename}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        summaryContent.innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                Error loading summary: ${data.error}
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    const metadata = data.metadata || {};
+                    const stats = data.summary_stats || {};
+                    
+                    summaryContent.innerHTML = `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-info-circle"></i> Scan Information</h6>
+                                <table class="table table-sm">
+                                    <tr><td><strong>Date:</strong></td><td>${metadata.scan_date || 'Unknown'}</td></tr>
+                                    <tr><td><strong>Time:</strong></td><td>${metadata.scan_time || 'Unknown'}</td></tr>
+                                    <tr><td><strong>Companies:</strong></td><td>${metadata.total_companies || 0}</td></tr>
+                                    <tr><td><strong>With Data:</strong></td><td>${metadata.companies_with_data || 0}</td></tr>
+                                    <tr><td><strong>Matching:</strong></td><td>${metadata.matching_companies || 0}</td></tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-chart-bar"></i> Statistics</h6>
+                                ${stats.match_scores ? `
+                                    <table class="table table-sm">
+                                        <tr><td><strong>Avg Score:</strong></td><td>${stats.match_scores.average}%</td></tr>
+                                        <tr><td><strong>Median Score:</strong></td><td>${stats.match_scores.median}%</td></tr>
+                                        <tr><td><strong>Best Score:</strong></td><td>${stats.match_scores.max}%</td></tr>
+                                        <tr><td><strong>Worst Score:</strong></td><td>${stats.match_scores.min}%</td></tr>
+                                    </table>
+                                ` : '<p class="text-muted">No statistics available</p>'}
+                            </div>
+                        </div>
+                        
+                        ${stats.condition1_stats || stats.condition2_stats ? `
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6><i class="fas fa-target"></i> Condition 1 Stats</h6>
+                                    <p><strong>Avg Matches:</strong> ${stats.condition1_stats?.average_matches || 0}/6</p>
+                                    <p><strong>Perfect Matches:</strong> ${stats.condition1_stats?.total_perfect_matches || 0}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6><i class="fas fa-chart-line"></i> Condition 2 Stats</h6>
+                                    <p><strong>Avg Matches:</strong> ${stats.condition2_stats?.average_matches || 0}/6</p>
+                                    <p><strong>Perfect Matches:</strong> ${stats.condition2_stats?.total_perfect_matches || 0}</p>
+                                </div>
+                            </div>
+                        ` : ''}
+                    `;
+                })
+                .catch(error => {
+                    summaryContent.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Error loading summary: ${error.message}
+                        </div>
+                    `;
+                });
+        }
+    </script>
+</body>
+</html>

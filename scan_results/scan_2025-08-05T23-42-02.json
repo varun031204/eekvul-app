@@ -1,0 +1,48 @@
+{
+    "scan_metadata": {
+        "timestamp": "2025-08-05T23:42:02.564897",
+        "scan_date": "2025-08-05",
+        "scan_time": "23:42:02",
+        "total_companies": 4,
+        "companies_with_data": 0,
+        "matching_companies": 0,
+        "version": "2.0",
+        "selected_tickers_count": 4,
+        "scan_method": "live_scan_v2"
+    },
+    "companies": {
+        "AIAENG.NS": {
+            "ticker": "AIAENG.NS",
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc_data": [],
+            "analysis": {},
+            "indicators": {},
+            "conditions": {}
+        },
+        "APARINDS.NS": {
+            "ticker": "APARINDS.NS",
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc_data": [],
+            "analysis": {},
+            "indicators": {},
+            "conditions": {}
+        },
+        "BOSCHLTD.NS": {
+            "ticker": "BOSCHLTD.NS",
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc_data": [],
+            "analysis": {},
+            "indicators": {},
+            "conditions": {}
+        },
+        "FIRSTCRY.NS": {
+            "ticker": "FIRSTCRY.NS",
+            "status": "No Data Available \u274c",
+            "ohlc_data": [],
+            "analysis": {},
+            "indicators": {},
+            "conditions": {}
+        }
+    },
+    "summary_stats": {}
+}

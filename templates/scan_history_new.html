@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Scan History</h1>
+                    <p class="text-sm text-gray-600 mt-1">View and reload previous scan results</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="/results" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                        Latest Results
+                    </a>
+                    <a href="/select" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                        New Scan
+                    </a>
+                    <a href="/" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors text-sm font-medium">
+                        Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Information Card -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
+            <div class="flex items-start">
+                <svg class="w-6 h-6 text-blue-600 mt-0.5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                    <h3 class="text-lg font-semibold text-blue-900 mb-2">About Scan History</h3>
+                    <p class="text-blue-800 mb-3">Here you can view and reload any previous scan results. Each scan includes:</p>
+                    <ul class="space-y-1 text-blue-700">
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                            </svg>
+                            <strong>Complete OHLC data</strong> and technical indicators for all companies
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                            </svg>
+                            <strong>Detailed analysis</strong> of both conditions with monthly breakdowns
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                            </svg>
+                            <strong>Match scores</strong> and comprehensive statistics
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                            </svg>
+                            <strong>Timestamp information</strong> for tracking when scans were performed
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scan History Grid -->
+        {% if scans %}
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {% for scan in scans %}
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                    <!-- Card Header -->
+                    <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 rounded-t-lg">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900">{{ scan.scan_date }}</h3>
+                            <span class="text-sm text-gray-500">{{ scan.scan_time }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="p-6">
+                        <!-- Statistics -->
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div class="text-center bg-blue-50 rounded-lg p-3">
+                                <div class="text-2xl font-bold text-blue-600">{{ scan.total_companies }}</div>
+                                <div class="text-xs text-gray-600">Total Companies</div>
+                            </div>
+                            <div class="text-center bg-green-50 rounded-lg p-3">
+                                <div class="text-2xl font-bold text-green-600">{{ scan.matching_companies }}</div>
+                                <div class="text-xs text-gray-600">Matching</div>
+                            </div>
+                        </div>
+
+                        <!-- File Info -->
+                        <div class="mb-4">
+                            <div class="text-xs text-gray-500 bg-gray-50 rounded p-2 font-mono">
+                                {{ scan.filename }}
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="space-y-2">
+                            <a href="/load_scan/{{ scan.filename }}" 
+                               class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium text-center block">
+                                View Results
+                            </a>
+                            <button class="w-full bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium" 
+                                    onclick="showScanSummary('{{ scan.filename }}')">
+                                Show Summary
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer -->
+                    <div class="bg-gray-50 px-6 py-3 border-t border-gray-200 rounded-b-lg">
+                        <div class="flex items-center text-xs text-gray-500">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Scanned: {{ scan.timestamp[:19] if scan.timestamp else 'Unknown' }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 text-center py-16">
+                <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">No Scan History Available</h3>
+                <p class="text-gray-600 mb-6">You haven't performed any scans yet, or scan history files are not available.</p>
+                <a href="/select" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Start Your First Scan
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Summary Modal -->
+<div id="summaryModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-900">Scan Summary</h3>
+                <button type="button" class="text-gray-400 hover:text-gray-600" onclick="toggleModal('summaryModal')">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6" id="summaryContent">
+                <div class="text-center">
+                    <svg class="animate-spin w-8 h-8 text-blue-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <p class="text-gray-600">Loading scan summary...</p>
+                </div>
+            </div>
+            <div class="flex justify-end p-6 border-t border-gray-200">
+                <button type="button" 
+                        class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors" 
+                        onclick="toggleModal('summaryModal')">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId) {
+    const modal = document.getElementById(modalId);
+    modal.classList.toggle('hidden');
+}
+
+function showScanSummary(filename) {
+    const summaryContent = document.getElementById('summaryContent');
+    
+    // Show loading
+    summaryContent.innerHTML = `
+        <div class="text-center">
+            <svg class="animate-spin w-8 h-8 text-blue-600 mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-600">Loading scan summary...</p>
+        </div>
+    `;
+    
+    toggleModal('summaryModal');
+    
+    // Fetch summary data
+    fetch(`/api/scan_summary/${filename}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                summaryContent.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div class="flex items-center">
+                            <svg class="w-5 h-5 text-red-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="text-red-800">Error loading summary: ${data.error}</span>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const metadata = data.metadata || {};
+            const stats = data.summary_stats || {};
+            
+            summaryContent.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Scan Information -->
+                    <div>
+                        <h4 class="flex items-center text-lg font-semibold text-gray-900 mb-4">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Scan Information
+                        </h4>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-700">Date:</span>
+                                    <span class="text-gray-600">${metadata.scan_date || 'Unknown'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-700">Time:</span>
+                                    <span class="text-gray-600">${metadata.scan_time || 'Unknown'}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-700">Companies:</span>
+                                    <span class="text-gray-600">${metadata.total_companies || 0}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-700">With Data:</span>
+                                    <span class="text-gray-600">${metadata.companies_with_data || 0}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-medium text-gray-700">Matching:</span>
+                                    <span class="text-green-600 font-medium">${metadata.matching_companies || 0}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistics -->
+                    <div>
+                        <h4 class="flex items-center text-lg font-semibold text-gray-900 mb-4">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                            Statistics
+                        </h4>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            ${stats.match_scores ? `
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="font-medium text-gray-700">Avg Score:</span>
+                                        <span class="text-gray-600">${stats.match_scores.average}%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="font-medium text-gray-700">Median Score:</span>
+                                        <span class="text-gray-600">${stats.match_scores.median}%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="font-medium text-gray-700">Best Score:</span>
+                                        <span class="text-green-600 font-medium">${stats.match_scores.max}%</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="font-medium text-gray-700">Worst Score:</span>
+                                        <span class="text-red-600">${stats.match_scores.min}%</span>
+                                    </div>
+                                </div>
+                            ` : '<p class="text-gray-500 text-sm">No statistics available</p>'}
+                        </div>
+                    </div>
+                </div>
+                
+                ${stats.condition1_stats || stats.condition2_stats ? `
+                    <div class="border-t border-gray-200 pt-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Condition 1 Stats -->
+                            <div>
+                                <h4 class="flex items-center text-lg font-semibold text-gray-900 mb-4">
+                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    Condition 1 Stats
+                                </h4>
+                                <div class="bg-blue-50 rounded-lg p-4">
+                                    <div class="space-y-2 text-sm">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-700">Avg Matches:</span>
+                                            <span class="text-gray-600">${stats.condition1_stats?.average_matches || 0}/6</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-700">Perfect Matches:</span>
+                                            <span class="text-blue-600 font-medium">${stats.condition1_stats?.total_perfect_matches || 0}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Condition 2 Stats -->
+                            <div>
+                                <h4 class="flex items-center text-lg font-semibold text-gray-900 mb-4">
+                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                                    </svg>
+                                    Condition 2 Stats
+                                </h4>
+                                <div class="bg-green-50 rounded-lg p-4">
+                                    <div class="space-y-2 text-sm">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-700">Avg Matches:</span>
+                                            <span class="text-gray-600">${stats.condition2_stats?.average_matches || 0}/6</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="font-medium text-gray-700">Perfect Matches:</span>
+                                            <span class="text-green-600 font-medium">${stats.condition2_stats?.total_perfect_matches || 0}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+            `;
+        })
+        .catch(error => {
+            summaryContent.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <svg class="w-5 h-5 text-red-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                        </svg>
+                        <span class="text-red-800">Error loading summary: ${error.message}</span>
+                    </div>
+                </div>
+            `;
+        });
+}
+</script>
+{% endblock %}

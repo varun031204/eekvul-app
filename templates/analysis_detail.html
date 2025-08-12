@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ticker }} - Analysis{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">{{ ticker }} - Detailed Analysis</h1>
+                    <p class="text-sm text-gray-600 mt-1">Complete technical analysis breakdown</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="/results" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                        Back to Results
+                    </a>
+                    <a href="/chart/{{ ticker }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                        View Chart
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Overall Status -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 text-center">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Overall Status</h2>
+                    <div class="text-3xl font-bold {% if data.analysis and data.analysis.is_candidate %}text-green-600{% else %}text-red-600{% endif %} mb-2">
+                        {% if data.analysis %}
+                            {{ data.analysis.status }}
+                        {% else %}
+                            {{ data.status }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Match Score -->
+            {% if data.analysis and data.analysis.match_score is defined %}
+            <div>
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 text-center">
+                    <h2 class="text-xl font-semibold text-gray-900 mb-4">Match Score</h2>
+                    <div class="text-3xl font-bold {% if data.analysis.match_score >= 80 %}text-green-600{% elif data.analysis.match_score >= 60 %}text-yellow-600{% else %}text-red-600{% endif %} mb-2">
+                        {{ data.analysis.match_score }}%
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        {{ data.analysis.c1_month_matches + data.analysis.c2_month_matches }}/12 months matching
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Condition 1:</span>
+                        <span class="{% if data.analysis.condition1_met %}text-green-600{% else %}text-red-600{% endif %} font-medium">
+                            {% if data.analysis.condition1_met %}Pass{% else %}Fail{% endif %}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Condition 2:</span>
+                        <span class="{% if data.analysis.condition2_met %}text-green-600{% else %}text-red-600{% endif %} font-medium">
+                            {% if data.analysis.condition2_met %}Pass{% else %}Fail{% endif %}
+                        </span>
+                    </div>
+                    {% if data.analysis.c1_month_matches is defined %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">C1 Months:</span>
+                        <span class="text-gray-900 font-medium">{{ data.analysis.c1_month_matches }}/6</span>
+                    </div>
+                    {% endif %}
+                    {% if data.analysis.c2_month_matches is defined %}
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">C2 Months:</span>
+                        <span class="text-gray-900 font-medium">{{ data.analysis.c2_month_matches }}/6</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Conditions Breakdown -->
+        {% if data.analysis %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Condition 1: Recent Performance -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="bg-blue-600 text-white px-6 py-4 rounded-t-lg">
+                    <h3 class="text-lg font-semibold">Condition 1: Recent Performance</h3>
+                </div>
+                <div class="p-6">
+                    <div class="text-center mb-4">
+                        <div class="text-2xl font-bold {% if data.analysis.condition1_met %}text-green-600{% else %}text-red-600{% endif %}">
+                            {% if data.analysis.condition1_met %}
+                                PASS
+                            {% else %}
+                                FAIL
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-700 mb-4">
+                        <strong>Criteria:</strong> Last 6 months' both open and close prices must be between SMA20 and Upper Bollinger Band 20
+                    </p>
+                    
+                    {% if data.analysis.last_6_months %}
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Month</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Open</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Close</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">SMA20</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Upper BB20</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                {% for month in data.analysis.last_6_months %}
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-3 py-2 text-gray-900">-{{ loop.index }} month</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.Open) }}</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.Close) }}</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.SMA20) }}</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.UpperBB20) }}</td>
+                                    <td class="px-3 py-2">
+                                        {% set candle_min = [month.Open, month.Close] | min %}
+                                        {% set candle_max = [month.Open, month.Close] | max %}
+                                        {% if candle_min > month.SMA20 and candle_max < month.UpperBB20 %}
+                                            <span class="text-green-600 font-medium">Pass</span>
+                                        {% else %}
+                                            <span class="text-red-600 font-medium">Fail</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <div class="flex items-center">
+                            <div class="text-yellow-800">
+                                <h4 class="font-medium">Insufficient Data</h4>
+                                <p class="text-sm">Not enough data available for detailed monthly analysis. This typically occurs when:</p>
+                                <ul class="text-sm mt-2 list-disc list-inside">
+                                    <li>Yahoo Finance has limited historical data for this stock</li>
+                                    <li>Stock has insufficient trading history</li>
+                                    <li>Data quality issues preventing analysis</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Condition 2: Historical Strength -->
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                <div class="bg-green-600 text-white px-6 py-4 rounded-t-lg">
+                    <h3 class="text-lg font-semibold">Condition 2: Historical Strength</h3>
+                </div>
+                <div class="p-6">
+                    <div class="text-center mb-4">
+                        <div class="text-2xl font-bold {% if data.analysis.condition2_met %}text-green-600{% else %}text-red-600{% endif %}">
+                            {% if data.analysis.condition2_met %}
+                                PASS
+                            {% else %}
+                                FAIL
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <p class="text-sm text-gray-700 mb-2">
+                        <strong>Criteria:</strong> Historical strength (months -12 to -7):
+                    </p>
+                    <ul class="text-sm text-gray-700 mb-4 list-disc list-inside">
+                        <li>Each month's close > previous month's close (strict upward trend)</li>
+                        <li>Each month's candle touches Upper Bollinger Band (close OR high within 1%)</li>
+                    </ul>
+                    
+                    {% if data.analysis.months_7_to_12 %}
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Month</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Close</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">High</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Upper BB20</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Growth</th>
+                                    <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">BB Touch</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                {% for month in data.analysis.months_7_to_12 %}
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-3 py-2 text-gray-900">-{{ loop.index + 6 }} month</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.Close) }}</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.High) }}</td>
+                                    <td class="px-3 py-2 text-gray-900">${{ "%.2f"|format(month.UpperBB20) }}</td>
+                                    <td class="px-3 py-2">
+                                        {% if loop.index == 1 %}
+                                            <span class="text-green-600 font-medium">-</span>
+                                        {% else %}
+                                            {% set prev_month = data.analysis.months_7_to_12[loop.index0 - 1] %}
+                                            {% if month.Close > prev_month.Close %}
+                                                <span class="text-green-600 font-medium">✓</span>
+                                            {% else %}
+                                                <span class="text-red-600 font-medium">✗</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        {% set close_touch = ((month.Close - month.UpperBB20) | abs / month.UpperBB20) <= 0.01 %}
+                                        {% set high_touch = ((month.High - month.UpperBB20) | abs / month.UpperBB20) <= 0.01 %}
+                                        {% if close_touch or high_touch %}
+                                            <span class="text-green-600 font-medium">✓</span>
+                                        {% else %}
+                                            <span class="text-red-600 font-medium">✗</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <div class="flex items-center">
+                            <div class="text-yellow-800">
+                                <h4 class="font-medium">Insufficient Data</h4>
+                                <p class="text-sm">Not enough historical data for Condition 2 analysis.</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Technical Indicators (if available) -->
+        {% if data.ohlc and data.ohlc|length > 0 %}
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-8">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-900">Recent Price Data</h3>
+                <p class="text-sm text-gray-600 mt-1">Latest 5 periods with technical indicators</p>
+            </div>
+            <div class="p-6">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-2 px-3 font-medium text-gray-900">Date</th>
+                                <th class="text-right py-2 px-3 font-medium text-gray-900">Close</th>
+                                <th class="text-right py-2 px-3 font-medium text-gray-900">SMA20</th>
+                                <th class="text-right py-2 px-3 font-medium text-gray-900">Upper BB</th>
+                                <th class="text-right py-2 px-3 font-medium text-gray-900">Lower BB</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in data.ohlc[-5:] %}
+                            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                <td class="py-2 px-3 text-gray-700">{{ row.Date }}</td>
+                                <td class="text-right py-2 px-3 text-gray-900 font-medium">{{ "%.2f"|format(row.Close) }}</td>
+                                <td class="text-right py-2 px-3 text-gray-700">{{ "%.2f"|format(row.SMA20) if row.SMA20 else '-' }}</td>
+                                <td class="text-right py-2 px-3 text-gray-700">{{ "%.2f"|format(row.Upper_BB) if row.Upper_BB else '-' }}</td>
+                                <td class="text-right py-2 px-3 text-gray-700">{{ "%.2f"|format(row.Lower_BB) if row.Lower_BB else '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="flex justify-center gap-4">
+            <a href="/chart/{{ ticker }}" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                View Interactive Chart
+            </a>
+            <a href="/results" class="bg-gray-600 text-white px-6 py-3 rounded-lg hover:bg-gray-700 transition-colors font-medium">
+                Back to Results
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

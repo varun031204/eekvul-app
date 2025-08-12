@@ -1,0 +1,54 @@
+{
+    "scan_date": "2025-08-05",
+    "companies": {
+        "AARTIIND.NS": {
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc": [],
+            "analysis": {},
+            "comprehensive": {
+                "symbol": "AARTIIND.NS",
+                "error": "Insufficient data for analysis",
+                "data_rows": 2
+            }
+        },
+        "BAJAJHFL.NS": {
+            "status": "No Data Available \u274c",
+            "ohlc": [],
+            "analysis": {},
+            "comprehensive": {
+                "symbol": "BAJAJHFL.NS",
+                "error": "No data available from yfinance"
+            }
+        },
+        "DCMSHRIRAM.NS": {
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc": [],
+            "analysis": {},
+            "comprehensive": {
+                "symbol": "DCMSHRIRAM.NS",
+                "error": "Insufficient data for analysis",
+                "data_rows": 2
+            }
+        },
+        "GICRE.NS": {
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc": [],
+            "analysis": {},
+            "comprehensive": {
+                "symbol": "GICRE.NS",
+                "error": "Insufficient data for analysis",
+                "data_rows": 2
+            }
+        },
+        "MINDACORP.NS": {
+            "status": "Insufficient Clean Data \u274c",
+            "ohlc": [],
+            "analysis": {},
+            "comprehensive": {
+                "symbol": "MINDACORP.NS",
+                "error": "Insufficient data for analysis",
+                "data_rows": 2
+            }
+        }
+    }
+}

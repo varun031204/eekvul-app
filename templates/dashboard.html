@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Nifty 500 Scanner Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script>
+        function pollScanProgress() {
+            fetch('/scan_progress')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.done) {
+                        location.reload(); // Refresh to show results
+                    } else {
+                        document.getElementById('progress-bar').style.width = (data.completed / data.total * 100) + '%';
+                        document.getElementById('progress-bar').innerText = `${data.completed} / ${data.total}`;
+                        document.getElementById('scan-status').innerText = `Currently scanning: ${data.current}`;
+                        setTimeout(pollScanProgress, 1500);
+                    }
+                });
+        }
+    </script>
+</head>
+<body>
+<div class="container mt-4">
+    <h2>Nifty 500 Company Scanner</h2>
+    <div class="mb-3">
+        <form action="/start_scan" method="POST" class="d-inline">
+            <button type="submit" class="btn btn-primary">🔍 Start Scan</button>
+        </form>
+        <a href="/refresh_tickers" class="btn btn-warning">🔄 Refresh Nifty 500</a>
+    </div>
+
+    <!-- Progress Bar -->
+    {% if not progress.done %}
+    <div class="progress mb-4">
+        <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;">0%</div>
+    </div>
+    <p id="scan-status" class="text-muted"></p>
+    <script>pollScanProgress();</script>
+    {% endif %}
+
+    <!-- Results Table -->
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Ticker</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticker, data in results.items() %}
+            <tr>
+                <td>{{ ticker }}</td>
+                <td>{{ data.status }}</td>
+                <td>
+                    {% if "ohlc" in data %}
+                    <a href="/chart/{{ ticker }}" class="btn btn-sm btn-info">📊 View Graph</a>
+                    {% else %}
+                    <button class="btn btn-sm btn-secondary" disabled>Not Available</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

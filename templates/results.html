@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Results{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <div class="bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Scan Results</h1>
+                    <p class="text-sm text-gray-600 mt-1">Analysis of selected companies</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a href="/scan_history" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                        Scan History
+                    </a>
+                    <a href="/select" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                        Back to Selection
+                    </a>
+                    <a href="/" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors text-sm font-medium">
+                        Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Scan Information Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="bg-blue-600 text-white px-6 py-4 rounded-t-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <h2 class="text-lg font-semibold">Scan Information</h2>
+                {% if all_scans and all_scans|length > 1 %}
+                <div class="relative">
+                    <select class="bg-white text-gray-900 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                            onchange="window.location.href='/load_scan/' + this.value">
+                        <option value="">Load Different Scan</option>
+                        {% for scan in all_scans[:10] %}
+                        <option value="{{ scan.filename }}">
+                            {{ scan.scan_date }} {{ scan.scan_time }} ({{ scan.matching_companies }}/{{ scan.total_companies }} matches)
+                        </option>
+                        {% endfor %}
+                        {% if all_scans|length > 10 %}
+                        <option value="" disabled>── View All Scans ──</option>
+                        {% endif %}
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Scan Date:</span>
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">{{ scan_date }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Total Companies:</span>
+                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm font-medium">{{ results|length }}</span>
+                        </div>
+                        {% if current_scan %}
+                        <p class="text-xs text-gray-500">Loaded from: {{ current_scan }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="space-y-3">
+                        {% set matching_count = [] %}
+                        {% set error_count = [] %}
+                        {% for ticker, data in results.items() %}
+                            {% if '✅' in data.status %}
+                                {% set _ = matching_count.append(1) %}
+                            {% elif '❌' in data.status %}
+                                {% set _ = error_count.append(1) %}
+                            {% endif %}
+                        {% endfor %}
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">Meeting Criteria:</span>
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">{{ matching_count|length }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-gray-700">With Issues:</span>
+                            <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-sm font-medium">{{ error_count|length }}</span>
+                        </div>
+                        {% if scan_metadata and scan_metadata.scan_time %}
+                        <p class="text-xs text-gray-500">Scan Time: {{ scan_metadata.scan_time }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information & Help Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Information & Help</h3>
+                <button type="button" 
+                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                        onclick="toggleModal('conditionsModal')">
+                    What are Conditions 1 & 2?
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Filter & Sort Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
+            <div class="p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Filter & Sort</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Filter Results:</label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" 
+                                    class="bg-green-100 text-green-800 px-3 py-2 rounded-lg hover:bg-green-200 transition-colors text-sm font-medium filter-btn"
+                                    onclick="filterResults('✅')">
+                                Show Matching Only
+                            </button>
+                            <button type="button" 
+                                    class="bg-yellow-100 text-yellow-800 px-3 py-2 rounded-lg hover:bg-yellow-200 transition-colors text-sm font-medium filter-btn"
+                                    onclick="filterResults('❌')">
+                                Show Issues Only
+                            </button>
+                            <button type="button" 
+                                    class="bg-gray-100 text-gray-800 px-3 py-2 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium filter-btn active"
+                                    onclick="filterResults('all')">
+                                Show All
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Sort by Score:</label>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" 
+                                    class="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium sort-btn"
+                                    onclick="sortResults('high-low')">
+                                Score: High → Low
+                            </button>
+                            <button type="button" 
+                                    class="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg hover:bg-blue-200 transition-colors text-sm font-medium sort-btn"
+                                    onclick="sortResults('low-high')">
+                                Score: Low → High
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Grid -->
+        {% if results %}
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="results-container">
+                {% for ticker, data in results.items() %}
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow result-item" 
+                     data-status="{{ data.status }}" 
+                     data-score="{{ data.analysis.match_score if data.analysis and data.analysis.match_score is defined else 0 }}">
+                    <div class="p-6">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-bold text-gray-900">{{ ticker }}</h3>
+                            <div class="flex items-center gap-2">
+                                {% if data.analysis and data.analysis.match_score is defined %}
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm font-medium">{{ data.analysis.match_score }}%</span>
+                                {% endif %}
+                                {% if '✅' in data.status %}
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">Match</span>
+                                {% elif '❌' in data.status %}
+                                    <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-medium">No Match</span>
+                                {% else %}
+                                    <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">Issue</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="mb-4">
+                            <h4 class="text-sm font-semibold text-gray-700 mb-1">Status:</h4>
+                            <p class="text-sm {% if '✅' in data.status %}text-green-600{% elif '❌' in data.status %}text-red-600{% else %}text-yellow-600{% endif %}">
+                                {{ data.status }}
+                            </p>
+                        </div>
+
+                        {% if data.analysis %}
+                        <!-- Conditions -->
+                        <div class="mb-4">
+                            <h4 class="text-sm font-semibold text-gray-700 mb-2">Conditions:</h4>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <span>C1 (Recent):</span>
+                                    <div class="flex items-center gap-1">
+                                        {% if data.analysis.condition1_met %}
+                                            <span class="text-green-600 font-medium">Pass</span>
+                                        {% else %}
+                                            <span class="text-red-600 font-medium">Fail</span>
+                                        {% endif %}
+                                        {% if data.analysis.c1_month_matches is defined %}
+                                            <span class="text-gray-500">({{ data.analysis.c1_month_matches }}/6)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span>C2 (Historical):</span>
+                                    <div class="flex items-center gap-1">
+                                        {% if data.analysis.condition2_met %}
+                                            <span class="text-green-600 font-medium">Pass</span>
+                                        {% else %}
+                                            <span class="text-red-600 font-medium">Fail</span>
+                                        {% endif %}
+                                        {% if data.analysis.c2_month_matches is defined %}
+                                            <span class="text-gray-500">({{ data.analysis.c2_month_matches }}/6)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if data.analysis.match_score is defined %}
+                        <!-- Match Score -->
+                        <div class="mb-4">
+                            <h4 class="text-sm font-semibold text-gray-700 mb-1">Match Score:</h4>
+                            <div class="flex items-center gap-2">
+                                <span class="{% if data.analysis.match_score >= 80 %}bg-green-100 text-green-800{% elif data.analysis.match_score >= 60 %}bg-yellow-100 text-yellow-800{% else %}bg-red-100 text-red-800{% endif %} px-2 py-1 rounded-full text-sm font-medium">
+                                    {{ data.analysis.match_score }}%
+                                </span>
+                                <span class="text-xs text-gray-500">({{ data.analysis.c1_month_matches + data.analysis.c2_month_matches }}/12 months)</span>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+
+                        <!-- Action Buttons -->
+                        {% if data.analysis %}
+                        <div class="flex flex-wrap gap-2">
+                            {% if current_scan %}
+                                <a href="/scan_chart/{{ current_scan }}/{{ ticker }}" 
+                                   class="bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                                    View Chart
+                                </a>
+                            {% else %}
+                                <a href="/chart/{{ ticker }}" 
+                                   class="bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                                    View Chart
+                                </a>
+                            {% endif %}
+                            {% if current_scan %}
+                                <a href="/scan_analysis/{{ current_scan }}/{{ ticker }}" 
+                                   class="bg-gray-600 text-white px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                                    View Analysis
+                                </a>
+                            {% else %}
+                                <a href="/analysis/{{ ticker }}" 
+                                   class="bg-gray-600 text-white px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                                    View Analysis
+                                </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 text-center py-12">
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">No scan results available</h3>
+                <p class="text-gray-600 mb-6">Run a scan first to see results here.</p>
+                <a href="/select" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Start New Scan
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Conditions Information Modal -->
+<div id="conditionsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+            <div class="flex items-center justify-between p-6 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-900">Understanding Conditions 1 & 2</h3>
+                <button type="button" class="text-gray-400 hover:text-gray-600" onclick="toggleModal('conditionsModal')">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Condition 1 -->
+                    <div class="bg-blue-50 rounded-lg border border-blue-200 p-6">
+                        <div class="bg-blue-600 text-white px-4 py-2 rounded-lg mb-4">
+                            <h4 class="font-semibold">Condition 1: Recent Performance</h4>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <span class="font-medium text-gray-700">Timeframe:</span>
+                                <span class="text-gray-600">Last 6 months</span>
+                            </div>
+                            <div>
+                                <span class="font-medium text-gray-700">Criteria:</span>
+                                <p class="text-gray-600 mt-1">Stock's closing price must be between:</p>
+                                <ul class="list-disc list-inside mt-2 space-y-1 text-gray-600">
+                                    <li><strong>Lower bound:</strong> 20-period Simple Moving Average (SMA20)</li>
+                                    <li><strong>Upper bound:</strong> 20-period Upper Bollinger Band</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <span class="font-medium text-gray-700">Why this matters:</span>
+                                <p class="text-gray-600 mt-1">Shows the stock is in a controlled upward trend without being overbought.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Condition 2 -->
+                    <div class="bg-green-50 rounded-lg border border-green-200 p-6">
+                        <div class="bg-green-600 text-white px-4 py-2 rounded-lg mb-4">
+                            <h4 class="font-semibold">Condition 2: Historical Strength</h4>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div>
+                                <span class="font-medium text-gray-700">Timeframe:</span>
+                                <span class="text-gray-600">6 months ago (months 7-12)</span>
+                            </div>
+                            <div>
+                                <span class="font-medium text-gray-700">Criteria:</span>
+                                <p class="text-gray-600 mt-1">Both conditions must be met:</p>
+                                <ul class="list-disc list-inside mt-2 space-y-1 text-gray-600">
+                                    <li><strong>Growth:</strong> Each month's close > previous month's close</li>
+                                    <li><strong>Strength:</strong> Close price touches Upper Bollinger Band (within 1%)</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <span class="font-medium text-gray-700">Why this matters:</span>
+                                <p class="text-gray-600 mt-1">Indicates strong momentum and consistent upward movement in the past.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technical Details -->
+                <div class="bg-blue-50 rounded-lg border border-blue-200 p-6">
+                    <h4 class="font-semibold text-gray-900 mb-3">Technical Details</h4>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li><strong>Data Period:</strong> 32 months of historical data fetched</li>
+                        <li><strong>Analysis Period:</strong> Last 12 months used for analysis</li>
+                        <li><strong>Indicators:</strong> 20-period SMA and Bollinger Bands (2 standard deviations)</li>
+                        <li><strong>Matching Criteria:</strong> Both conditions must be TRUE for a stock to "Fit in Range"</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="flex justify-end p-6 border-t border-gray-200">
+                <button type="button" 
+                        class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors" 
+                        onclick="toggleModal('conditionsModal')">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleModal(modalId) {
+    const modal = document.getElementById(modalId);
+    modal.classList.toggle('hidden');
+}
+
+function filterResults(filter) {
+    const items = document.querySelectorAll('.result-item');
+    items.forEach(item => {
+        if (filter === 'all') {
+            item.style.display = 'block';
+        } else {
+            const status = item.getAttribute('data-status');
+            if (status.includes(filter)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        }
+    });
+    
+    // Update button states
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-blue-500');
+    });
+    event.target.classList.add('ring-2', 'ring-blue-500');
+}
+
+function sortResults(order) {
+    const container = document.getElementById('results-container');
+    const items = Array.from(container.querySelectorAll('.result-item'));
+    
+    items.sort((a, b) => {
+        const scoreA = parseFloat(a.getAttribute('data-score')) || 0;
+        const scoreB = parseFloat(b.getAttribute('data-score')) || 0;
+        
+        if (order === 'high-low') {
+            return scoreB - scoreA; // Descending order
+        } else {
+            return scoreA - scoreB; // Ascending order
+        }
+    });
+    
+    // Clear container and append sorted items
+    container.innerHTML = '';
+    items.forEach(item => container.appendChild(item));
+    
+    // Update button states
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-blue-500');
+    });
+    event.target.classList.add('ring-2', 'ring-blue-500');
+}
+</script>
+{% endblock %}

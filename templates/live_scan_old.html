@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Scan - Nifty 500 Stock Scanner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .live-scan-container {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .ticker-card {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+        .ticker-card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .processing {
+            border-left: 4px solid #ffc107;
+            background-color: #fff8e1;
+        }
+        .completed {
+            border-left: 4px solid #28a745;
+            background-color: #f8fff8;
+        }
+        .error {
+            border-left: 4px solid #dc3545;
+            background-color: #fff8f8;
+        }
+        .pending {
+            border-left: 4px solid #6c757d;
+            background-color: #f8f9fa;
+        }
+        .progress-container {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 1000;
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 20px;
+        }
+        .cancel-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-center">📊 Live Stock Scanning</h1>
+                <p class="text-center text-muted">Scanning {{ total_tickers }} companies in real-time</p>
+            </div>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="progress-container p-3">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span id="progress-text">Initializing scan...</span>
+                        <span id="progress-numbers">0 / {{ total_tickers }}</span>
+                    </div>
+                    <div class="progress" style="height: 25px;">
+                        <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button id="cancel-btn" class="btn btn-danger" onclick="showCancelWarning()">
+                        <i class="fas fa-stop"></i> Cancel Scan
+                    </button>
+                    <div id="cancel-warning" class="cancel-warning d-none">
+                        <strong>⚠️ Warning:</strong> All progress will be lost if you cancel now.
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-danger me-2" onclick="cancelScan()">Yes, Cancel</button>
+                            <button class="btn btn-sm btn-secondary" onclick="hideCancelWarning()">Continue Scanning</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="live-scan-container">
+            <div id="results-container" class="row">
+                <!-- Results will be populated here -->
+                {% for ticker in selected_tickers %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div id="card-{{ ticker }}" class="card ticker-card pending">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="card-title mb-0">{{ ticker }}</h6>
+                                <div id="status-{{ ticker }}" class="badge bg-secondary">Pending</div>
+                            </div>
+                            <div id="details-{{ ticker }}" class="mt-2 text-muted">
+                                <small>Waiting to be processed...</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Completion Section (Initially Hidden) -->
+        <div id="completion-section" class="text-center mt-4 d-none">
+            <div class="alert alert-success">
+                <h4><i class="fas fa-check-circle"></i> Scan Complete!</h4>
+                <p>All companies have been processed. You can now view detailed results.</p>
+                <a href="/results" class="btn btn-success btn-lg">
+                    <i class="fas fa-chart-line"></i> View Full Results
+                </a>
+            </div>
+        </div>
+
+        <!-- Cancellation Section (Initially Hidden) -->
+        <div id="cancellation-section" class="text-center mt-4 d-none">
+            <div class="alert alert-warning">
+                <h4><i class="fas fa-exclamation-triangle"></i> Scan Cancelled</h4>
+                <p>The scanning process was cancelled. Partial results may be available.</p>
+                <div class="mt-3">
+                    <a href="/select" class="btn btn-primary me-2">
+                        <i class="fas fa-arrow-left"></i> Back to Selection
+                    </a>
+                    <a href="/results" class="btn btn-outline-secondary">
+                        <i class="fas fa-chart-line"></i> View Partial Results
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let scanStarted = false;
+        let updateInterval;
+        
+        // Start the scan automatically when page loads
+        window.onload = function() {
+            startScan();
+        };
+
+        function startScan() {
+            if (scanStarted) return;
+            scanStarted = true;
+            
+            // Start the scanning process
+            fetch('/start_scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'started') {
+                    // Start polling for updates
+                    updateInterval = setInterval(updateProgress, 1000);
+                }
+            })
+            .catch(error => {
+                console.error('Error starting scan:', error);
+            });
+        }
+
+        function updateProgress() {
+            fetch('/live_progress')
+                .then(response => response.json())
+                .then(data => {
+                    const progress = data.progress;
+                    const results = data.results;
+                    
+                    // Update progress bar
+                    const percentage = (progress.completed / progress.total) * 100;
+                    document.getElementById('progress-bar').style.width = percentage + '%';
+                    document.getElementById('progress-numbers').textContent = 
+                        `${progress.completed} / ${progress.total}`;
+                    
+                    // Update progress text
+                    if (progress.current) {
+                        document.getElementById('progress-text').textContent = 
+                            `Processing: ${progress.current}`;
+                    }
+                    
+                    // Update individual ticker cards
+                    for (const [ticker, result] of Object.entries(results)) {
+                        updateTickerCard(ticker, result, progress.current === ticker);
+                    }
+                    
+                    // Check if scan is complete or cancelled
+                    if (progress.done) {
+                        clearInterval(updateInterval);
+                        document.getElementById('cancel-btn').style.display = 'none';
+                        
+                        if (progress.cancelled) {
+                            document.getElementById('cancellation-section').classList.remove('d-none');
+                            document.getElementById('progress-text').textContent = 'Scan cancelled';
+                        } else {
+                            document.getElementById('completion-section').classList.remove('d-none');
+                            document.getElementById('progress-text').textContent = 'Scan complete!';
+                            document.getElementById('progress-bar').classList.remove('progress-bar-animated');
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating progress:', error);
+                });
+        }
+
+        function updateTickerCard(ticker, result, isCurrentlyProcessing) {
+            const card = document.getElementById(`card-${ticker}`);
+            const status = document.getElementById(`status-${ticker}`);
+            const details = document.getElementById(`details-${ticker}`);
+            
+            if (!card || !status || !details) return;
+            
+            // Show the card with animation
+            card.classList.add('show');
+            
+            if (isCurrentlyProcessing) {
+                card.className = 'card ticker-card show processing';
+                status.className = 'badge bg-warning';
+                status.textContent = 'Processing...';
+                details.innerHTML = '<small><i class="fas fa-spinner fa-spin"></i> Analyzing data...</small>';
+            } else if (result) {
+                // Determine status and styling
+                if (result.status.includes('✅')) {
+                    card.className = 'card ticker-card show completed';
+                    status.className = 'badge bg-success';
+                    status.textContent = 'Match Found';
+                } else if (result.status.includes('❌')) {
+                    if (result.status.includes('Error')) {
+                        card.className = 'card ticker-card show error';
+                        status.className = 'badge bg-danger';
+                        status.textContent = 'Error';
+                    } else {
+                        card.className = 'card ticker-card show completed';
+                        status.className = 'badge bg-secondary';
+                        status.textContent = 'No Match';
+                    }
+                }
+                
+                // Update details
+                if (result.analysis) {
+                    const c1 = result.analysis.condition1_met ? '✅' : '❌';
+                    const c2 = result.analysis.condition2_met ? '✅' : '❌';
+                    details.innerHTML = `<small>Condition 1: ${c1} | Condition 2: ${c2}</small>`;
+                } else {
+                    details.innerHTML = `<small>${result.status}</small>`;
+                }
+            }
+        }
+
+        function showCancelWarning() {
+            document.getElementById('cancel-warning').classList.remove('d-none');
+        }
+
+        function hideCancelWarning() {
+            document.getElementById('cancel-warning').classList.add('d-none');
+        }
+
+        function cancelScan() {
+            fetch('/cancel_scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'cancelled') {
+                    hideCancelWarning();
+                    // The UI will be updated by the next progress update
+                }
+            })
+            .catch(error => {
+                console.error('Error cancelling scan:', error);
+            });
+        }
+
+        // Prevent accidental page refresh during scan
+        window.addEventListener('beforeunload', function(e) {
+            if (scanStarted && !document.getElementById('completion-section').classList.contains('d-none') === false) {
+                e.preventDefault();
+                e.returnValue = 'Scan is in progress. Are you sure you want to leave?';
+            }
+        });
+    </script>
+</body>
+</html>

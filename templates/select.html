@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Select Companies — Eekvul{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-4xl font-bold text-gray-900 mb-2">Select Companies</h1>
+                <p class="text-lg text-gray-600">Choose companies from the Nifty 500 for advanced technical analysis screening.</p>
+            </div>
+            <div class="hidden md:block">
+                <div class="bg-accent/10 rounded-2xl p-6 text-center">
+                    <div class="text-2xl font-bold text-accent">{{ tickers|length }}</div>
+                    <div class="text-sm text-gray-600">Available Companies</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Company Info -->
+    {% if metadata %}
+    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-building text-accent"></i>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-500">Total Companies</div>
+                    <div class="font-semibold text-gray-900">{{ tickers|length }}</div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-clock text-green-600"></i>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-500">Last Updated</div>
+                    <div class="font-semibold text-gray-900">{{ metadata.last_updated or 'Unknown' }}</div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-blue-600"></i>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-500">Market Index</div>
+                    <div class="font-semibold text-gray-900">Nifty 500</div>
+                </div>
+            </div>
+            <div class="flex items-center justify-end">
+                <a href="/refresh_tickers" class="bg-accent hover:bg-accent-light text-white px-4 py-2 rounded-xl font-medium transition-all duration-200 shadow-md hover:shadow-lg">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Refresh Data
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Selection Form -->
+    <form method="POST" action="/scan" class="bg-white rounded-2xl shadow-lg border border-gray-100 p-8">
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap gap-3 mb-8">
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="selectAll()" 
+                        class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 hover:shadow-md">
+                    <i class="fas fa-check-double mr-2"></i>Select All
+                </button>
+                <button type="button" onclick="selectNone()" 
+                        class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 hover:shadow-md">
+                    <i class="fas fa-times mr-2"></i>Clear All
+                </button>
+                <button type="button" onclick="selectRandom(5)" 
+                        class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 hover:shadow-md">
+                    <i class="fas fa-dice mr-2"></i>Random 5
+                </button>
+                <button type="button" onclick="selectRandom(50)" 
+                        class="bg-green-100 hover:bg-green-200 text-green-700 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 hover:shadow-md">
+                    <i class="fas fa-dice mr-2"></i>Random 50
+                </button>
+            </div>
+            <div class="ml-auto">
+                <div class="relative">
+                    <input type="text" id="searchBox" placeholder="Search companies..." 
+                           class="form-input pl-10 pr-4 py-2 w-64 rounded-xl border-2 border-gray-200 focus:border-accent transition-all duration-200"
+                           onkeyup="filterCompanies()">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Companies Grid -->
+        <div class="bg-gray-50 rounded-2xl p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-h-96 overflow-y-auto custom-scrollbar">
+                {% for ticker in tickers %}
+                <label class="flex items-center space-x-3 p-3 hover:bg-white rounded-xl cursor-pointer company-item transition-all duration-200 hover:shadow-sm border border-transparent hover:border-gray-200">
+                    <input type="checkbox" name="tickers" value="{{ ticker }}" 
+                           class="form-checkbox text-accent focus:ring-accent border-gray-300 rounded">
+                    <span class="text-sm text-gray-700 font-mono font-medium">{{ ticker }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Submit Section -->
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <div class="bg-gray-100 rounded-xl px-4 py-2">
+                    <span class="text-sm font-medium text-gray-600" id="selectedCount">0 companies selected</span>
+                </div>
+                <div class="text-xs text-gray-500">
+                    Select companies to begin technical analysis
+                </div>
+            </div>
+            <button type="submit" 
+                    class="group bg-accent hover:bg-accent-light text-white px-8 py-4 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transform hover:scale-105"
+                    id="scanButton" disabled>
+                <i class="fas fa-play mr-2"></i>
+                Start Analysis
+                <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+let checkboxes = document.querySelectorAll('input[name="tickers"]');
+let selectedCount = document.getElementById('selectedCount');
+let scanButton = document.getElementById('scanButton');
+
+function updateCount() {
+    let checked = document.querySelectorAll('input[name="tickers"]:checked').length;
+    selectedCount.textContent = `${checked} companies selected`;
+    scanButton.disabled = checked === 0;
+    
+    // Update button appearance based on selection
+    if (checked > 0) {
+        scanButton.classList.remove('opacity-50', 'cursor-not-allowed');
+        scanButton.classList.add('hover:scale-105');
+    } else {
+        scanButton.classList.add('opacity-50', 'cursor-not-allowed');
+        scanButton.classList.remove('hover:scale-105');
+    }
+}
+
+function selectAll() {
+    checkboxes.forEach(cb => {
+        if (cb.closest('.company-item').style.display !== 'none') {
+            cb.checked = true;
+        }
+    });
+    updateCount();
+}
+
+function selectNone() {
+    checkboxes.forEach(cb => cb.checked = false);
+    updateCount();
+}
+
+function selectRandom(count) {
+    selectNone();
+    let visibleCheckboxes = Array.from(checkboxes).filter(cb => 
+        cb.closest('.company-item').style.display !== 'none'
+    );
+    let shuffled = visibleCheckboxes.sort(() => 0.5 - Math.random());
+    shuffled.slice(0, count).forEach(cb => cb.checked = true);
+    updateCount();
+}
+
+function filterCompanies() {
+    let searchTerm = document.getElementById('searchBox').value.toLowerCase();
+    let visibleCount = 0;
+    
+    document.querySelectorAll('.company-item').forEach(item => {
+        let ticker = item.querySelector('span').textContent.toLowerCase();
+        if (ticker.includes(searchTerm)) {
+            item.style.display = 'flex';
+            visibleCount++;
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+// Event listeners
+checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
+updateCount();
+
+// Add smooth animations
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate company items on load
+    const items = document.querySelectorAll('.company-item');
+    items.forEach((item, index) => {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(10px)';
+        setTimeout(() => {
+            item.style.transition = 'all 0.3s ease';
+            item.style.opacity = '1';
+            item.style.transform = 'translateY(0)';
+        }, index * 10);
+    });
+});
+</script>
+{% endblock %}

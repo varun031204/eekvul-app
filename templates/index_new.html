@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="text-center">
+    <!-- Hero Section -->
+    <div class="mb-12">
+        <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            Eekvul
+        </h1>
+        <p class="text-xl text-gray-600 mb-2">Quantitative Market Screener</p>
+        <p class="text-lg text-gray-500 max-w-2xl mx-auto">
+            Advanced technical analysis for Nifty 500 companies using sophisticated indicators 
+            including SMA20 and Bollinger Bands for smart investment decisions.
+        </p>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
+        <a href="/select" 
+           class="bg-primary hover:bg-primary-dark text-white px-8 py-3 rounded-lg font-medium transition-colors">
+            Run New Scan
+        </a>
+        <a href="/results" 
+           class="border border-gray-300 hover:border-gray-400 text-gray-700 px-8 py-3 rounded-lg font-medium transition-colors">
+            View Latest Results
+        </a>
+        <a href="/scan_history" 
+           class="text-primary hover:text-primary-dark font-medium transition-colors">
+            Browse History
+        </a>
+    </div>
+
+    <!-- Features Grid -->
+    <div class="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+        <div class="bg-white p-6 rounded-lg shadow-sm border">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3">Technical Analysis</h3>
+            <p class="text-gray-600">
+                Advanced indicators including 20-period SMA and Bollinger Bands for precise market analysis.
+            </p>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-sm border">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3">Nifty 500 Coverage</h3>
+            <p class="text-gray-600">
+                Comprehensive screening across all Nifty 500 companies with real-time data processing.
+            </p>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-sm border">
+            <h3 class="text-lg font-semibold text-gray-900 mb-3">Quantitative Scoring</h3>
+            <p class="text-gray-600">
+                Systematic scoring methodology with detailed monthly condition breakdowns.
+            </p>
+        </div>
+    </div>
+
+    <!-- Last Scan Info -->
+    {% if last_scan_info %}
+    <div class="mt-12 bg-blue-50 border border-blue-200 rounded-lg p-6 max-w-md mx-auto">
+        <h4 class="font-medium text-gray-900 mb-2">Last Scan</h4>
+        <p class="text-sm text-gray-600">{{ last_scan_info.scan_date }} at {{ last_scan_info.scan_time }}</p>
+        <p class="text-sm text-gray-600">{{ last_scan_info.total_companies }} companies analyzed</p>
+        <a href="/results" class="text-primary hover:text-primary-dark text-sm font-medium">View Results</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
