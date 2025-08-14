@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.local
+*.log
+
+# Backup and debug files
+app_backup.py
+app_fixed.py
+debug_*.py
+test_*.py
+requirements_clean.txt
+
+# Old template versions
+templates/*_old.html
+templates/*_new.html
+
+# Data files
+data/
+scan_results/
+state/
+db/
+
+# Images and media
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.pdf
+
+# Documentation drafts
+SCAN_RESULTS_ENHANCEMENT.md

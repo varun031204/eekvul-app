@@ -12,6 +12,7 @@ from utils.data_fetch import fetch_ohlcv, fetch_monthly_ohlcv
 from utils.indicators import compute_sma, compute_bbands
 from utils.analysis_enhanced import analyze_enhanced
 from utils.analysis_monthly import analyze_monthly
+from utils.supabase_client import fetch_companies, get_company_details, save_scan_to_supabase, get_scan_history, get_scan_by_id, start_scan_in_supabase, update_scan_progress, complete_scan_in_supabase
 
 app = Flask(__name__)
 
@@ -49,7 +50,13 @@ def get_latest_results_file():
     return os.path.join(DATA_DIR, files[0]) if files else None
 
 def load_tickers():
-    """Load tickers from the latest tickers file."""
+    """Load tickers from Supabase or fallback to file."""
+    # Try Supabase first
+    supabase_tickers = fetch_companies()
+    if supabase_tickers:
+        return supabase_tickers
+    
+    # Fallback to file
     file = get_latest_ticker_file()
     if file:
         with open(file, "r") as f:
@@ -455,13 +462,14 @@ def analyze_conditions(df):
 
 def run_scan(selected_tickers):
     """
-    Run the stock scan with corrected mathematical requirements.
-    Fetches 18 months of data and uses 6-period indicators.
-    Now supports cancellation and live updates.
+    Run the stock scan with Supabase integration for real-time tracking.
     """
     global progress, results
     
-    # Initialize if not already set
+    # Start scan in Supabase
+    scan_id = start_scan_in_supabase(selected_tickers)
+    
+    # Initialize progress
     if not progress.get("selected_tickers"):
         progress = {
             "current": "", 
@@ -469,10 +477,11 @@ def run_scan(selected_tickers):
             "total": len(selected_tickers), 
             "done": False,
             "cancelled": False,
-            "selected_tickers": selected_tickers
+            "selected_tickers": selected_tickers,
+            "scan_id": scan_id
         }
     
-    print(f"🔍 Starting scan for {len(selected_tickers)} tickers with daily data...")
+    print(f"🔍 Starting scan for {len(selected_tickers)} tickers (Scan ID: {scan_id})...")
 
     for i, ticker in enumerate(selected_tickers):
         # Check for cancellation
@@ -483,6 +492,11 @@ def run_scan(selected_tickers):
             
         progress["current"] = ticker
         progress["completed"] = i
+        
+        # Update progress in Supabase
+        if scan_id:
+            progress_percent = int((i / len(selected_tickers)) * 100)
+            update_scan_progress(scan_id, progress_percent, ticker)
 
         print(f"📈 Processing {ticker} ({i+1}/{len(selected_tickers)})...")
 
@@ -608,20 +622,22 @@ def run_scan(selected_tickers):
     progress["completed"] = len(selected_tickers)
     progress["current"] = ""  # Clear current ticker when scan is complete
     
-    # Save both old format (for compatibility) and new comprehensive format
+    # Complete scan in Supabase
+    if scan_id:
+        complete_scan_in_supabase(scan_id, results)
+    
+    # Save to local files (for compatibility)
     save_results(results)
     save_comprehensive_scan_results(results, selected_tickers)
     
-    scan_metadata = {
-        "selected_tickers_count": len(selected_tickers),
-        "scan_method": "enhanced_scan_v3"
-    }
-    comprehensive_file = save_comprehensive_scan_results(results, scan_metadata)
+    # Also save with detailed tracking
+    backup_scan_id = save_scan_to_supabase(results, selected_tickers)
     
-    print(f"🎯 Scan complete! Results saved to both formats.")
-    print(f"📊 Legacy format: data/results_*.json")
-    print(f"📈 Comprehensive format: {comprehensive_file}")
-    return results  # Return the results
+    print(f"🎯 Scan complete! Results saved.")
+    if scan_id:
+        print(f"📊 Supabase scan ID: {scan_id}")
+    print(f"📈 Local backup saved")
+    return results
 
 def load_latest_scan_on_startup():
     """Load latest scan results on app startup if available."""
@@ -694,9 +710,12 @@ def select():
     global tickers
     tickers = load_tickers()
     
-    # Get metadata about the ticker file
-    from utils.tickers import get_ticker_metadata
-    metadata = get_ticker_metadata()
+    # Create metadata
+    metadata = {
+        'total_companies': len(tickers),
+        'data_source': 'Supabase' if fetch_companies() else 'Local File',
+        'last_updated': datetime.now().strftime('%Y-%m-%d %H:%M')
+    }
     
     return render_template("select.html", tickers=tickers, metadata=metadata)
 
@@ -757,38 +776,59 @@ def cancel_scan():
 
 @app.route("/live_progress")
 def live_progress():
-    """Get current scan progress and results"""
+    """Get current scan progress and results with Supabase sync"""
     global progress, results
+    
+    # Get latest progress from Supabase if scan_id exists
+    if progress.get("scan_id"):
+        try:
+            scan_data = get_scan_by_id(progress["scan_id"])
+            if scan_data:
+                progress["supabase_progress"] = scan_data.get("progress", 0)
+                progress["supabase_status"] = scan_data.get("status", "unknown")
+        except Exception as e:
+            print(f"Error syncing with Supabase: {e}")
+    
+    # Convert to JSON-safe format
+    safe_progress = make_json_safe(progress)
+    safe_results = make_json_safe(results)
+    
     return jsonify({
-        "progress": progress,
-        "results": results
+        "progress": safe_progress,
+        "results": safe_results
     })
 
 @app.route("/results")
 def results_view():
-    """Show results using fresh monthly analysis for all stocks"""
+    """Show results from Supabase or local files"""
     try:
-        # Get tickers from the latest scan or use a default set
-        scan_results, scan_date, scan_metadata = load_latest_scan_results()
+        # Try to get latest scan from Supabase first
+        supabase_scans = get_scan_history()
+        scan_results = None
+        scan_date = "Unknown"
+        scan_metadata = {}
         
+        if supabase_scans:
+            latest_scan = supabase_scans[0]
+            scan_results = json.loads(latest_scan['results'])
+            scan_date = latest_scan['scan_date']
+            scan_metadata = {
+                'total_companies': latest_scan['total_companies'],
+                'data_source': 'Supabase',
+                'scan_id': latest_scan['id']
+            }
+        else:
+            # Fallback to local files
+            scan_results, scan_date, scan_metadata = load_latest_scan_results()
+            
         if scan_results is None:
-            # Fallback to old system to get ticker list
-            file = get_latest_results_file()
-            if file:
-                with open(file, "r") as f:
-                    data = json.load(f)
-                    scan_results = data.get("companies", {})
-                    scan_date = data.get("scan_date", "Unknown")
-            else:
-                # Use a default set of major stocks if no scan data
-                scan_results = {
-                    "RELIANCE.NS": {},
-                    "TCS.NS": {},
-                    "HDFCBANK.NS": {},
-                    "INFY.NS": {},
-                    "ICICIBANK.NS": {}
-                }
-                scan_date = "No scan data - showing sample stocks"
+            # Final fallback
+            scan_results = {
+                "RELIANCE.NS": {},
+                "TCS.NS": {},
+                "HDFCBANK.NS": {}
+            }
+            scan_date = "No scan data available"
         
         # Run fresh monthly analysis for each stock
         updated_results = {}
@@ -1033,9 +1073,16 @@ def historical_analysis_detail(filename, ticker):
 
 @app.route("/scan_history")
 def scan_history():
-    """Show list of all previous scans"""
-    all_scans = get_all_scan_files()
-    return render_template("scan_history.html", scans=all_scans)
+    """Show list of all previous scans from Supabase and local files"""
+    # Get scans from Supabase
+    supabase_scans = get_scan_history()
+    
+    # Get local scans as fallback
+    local_scans = get_all_scan_files()
+    
+    return render_template("scan_history.html", 
+                         supabase_scans=supabase_scans, 
+                         local_scans=local_scans)
 
 @app.route("/load_scan/<filename>")
 def load_scan(filename):
@@ -1167,5 +1214,32 @@ def get_scan_list():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+@app.route("/health")
+def health_check():
+    """Health check endpoint for deployment monitoring"""
+    return jsonify({
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat(),
+        "version": "1.0.0",
+        "service": "eekvul"
+    })
+
+@app.route("/api/status")
+def api_status():
+    """API status endpoint"""
+    return jsonify({
+        "api_status": "operational",
+        "features": {
+            "stock_scanning": True,
+            "technical_analysis": True,
+            "data_visualization": True,
+            "historical_data": True
+        },
+        "data_sources": ["yfinance"],
+        "supported_indices": ["Nifty 500"]
+    })
+
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    import os
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, host="0.0.0.0", port=port)
